@@ -1,0 +1,10 @@
+{
+  "storeName": "متجر واصل",
+  "shortName": "واصل",
+  "customerAppName": "متجر واصل",
+  "adminAppName": "إدارة واصل",
+  "logoPath": "assets/logo.png",
+  "siteUrl": "https://wasel-store.pages.dev",
+  "onesignalAppId": "6385f53e-2eca-458b-afc4-a216c5236b30",
+  "onesignalAdminAppId": "6385f53e-2eca-458b-afc4-a216c5236b30"
+}

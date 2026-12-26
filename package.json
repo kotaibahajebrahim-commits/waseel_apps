@@ -1,0 +1,11 @@
+{
+  "name": "wasel-apps",
+  "private": true,
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "sync": "npm run build && npm --prefix apps/customer run sync && npm --prefix apps/admin run sync"
+  },
+  "devDependencies": {
+    "sharp": "0.33.5"
+  }
+}
