@@ -1,0 +1,13 @@
+{
+	"appId": "com.wasel.admin",
+	"appName": "إدارة واصل",
+	"webDir": "www",
+	"server": {
+		"url": "https://wasel-store.pages.dev/#admin",
+		"errorPath": "index.html"
+	},
+	"android": {
+		"appendUserAgent": "WaselAdminApp",
+		"adjustMarginsForEdgeToEdge": "auto"
+	}
+}
