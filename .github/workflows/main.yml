@@ -16,6 +16,7 @@ jobs:
         with: { distribution: temurin, java-version: 21 }
       - run: npm ci
       - run: npm ci --prefix apps/customer && npm ci --prefix apps/admin
+      - run: npx --prefix apps/customer cap add android && npx --prefix apps/admin cap add android
       - run: npm run sync
       - uses: actions/upload-artifact@v4
         with: { name: website-worker, path: dist/_worker.js }
