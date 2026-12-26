@@ -1,0 +1,19 @@
+{
+  "name": "wasel-customer",
+  "private": true,
+  "scripts": {
+    "sync": "cap sync android"
+  },
+  "dependencies": {
+    "@capacitor-community/media": "8.0.1",
+    "@capacitor/android": "7.4.3",
+    "@capacitor/app": "7.1.0",
+    "@capacitor/core": "7.4.3",
+    "@capacitor/filesystem": "7.1.9",
+    "@capacitor/share": "7.0.4",
+    "@onesignal/capacitor-plugin": "1.2.4"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "7.4.3"
+  }
+}

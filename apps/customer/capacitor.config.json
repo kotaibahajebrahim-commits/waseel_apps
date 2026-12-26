@@ -1,0 +1,13 @@
+{
+	"appId": "com.wasel.customer",
+	"appName": "متجر واصل",
+	"webDir": "www",
+	"server": {
+		"url": "https://wasel-store.pages.dev/",
+		"errorPath": "index.html"
+	},
+	"android": {
+		"appendUserAgent": "WaselCustomerApp",
+		"adjustMarginsForEdgeToEdge": "auto"
+	}
+}
