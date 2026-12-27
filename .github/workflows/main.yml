@@ -17,6 +17,7 @@ jobs:
       - run: npm ci
       - run: npm ci --prefix apps/customer && npm ci --prefix apps/admin
       - run: npm --prefix apps/customer install @capacitor/android && npm --prefix apps/admin install @capacitor/android && (cd apps/customer && npx cap init "متجر واصل" "com.wasel.store" --web-dir www && printf '{"appId":"com.wasel.store","appName":"متجر واصل","webDir":"www","server":{"url":"https://wasel-store.pages.dev","cleartext":true}}' > capacitor.config.json && npx cap add android) && (cd apps/admin && npx cap init "إدارة واصل" "com.wasel.admin" --web-dir www && printf '{"appId":"com.wasel.admin","appName":"إدارة واصل","webDir":"www","server":{"url":"https://wasel-store.pages.dev/#admin","cleartext":true}}' > capacitor.config.json && npx cap add android)
+      - run: printf '{"appId":"com.wasel.store","appName":"متجر واصل","webDir":"www","server":{"url":"https://wasel-store.pages.dev","cleartext":true}}' > apps/customer/android/app/src/main/assets/capacitor.config.json && printf '{"appId":"com.wasel.admin","appName":"إدارة واصل","webDir":"www","server":{"url":"https://wasel-store.pages.dev/#admin","cleartext":true}}' > apps/admin/android/app/src/main/assets/capacitor.config.json
       - run: npm run sync
       - uses: actions/upload-artifact@v4
         with: { name: website-worker, path: dist/_worker.js }
