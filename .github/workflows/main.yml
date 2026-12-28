@@ -66,7 +66,9 @@ jobs:
         run: |
           for APP in client admin; do
             cd "$GITHUB_WORKSPACE/$APP"
-            npm install --legacy-peer-deps || true
+            if [ ! -f "package.json" ]; then
+              npm init -y
+            fi
             npm install @capacitor/core @capacitor/cli @capacitor/android @capacitor/app onesignal-cordova-plugin --legacy-peer-deps
             if [ ! -d "android" ]; then
               npx cap add android
