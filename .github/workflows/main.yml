@@ -69,11 +69,13 @@ jobs:
             if [ ! -f "package.json" ]; then
               npm init -y
             fi
-            npm install @capacitor/core @capacitor/cli @capacitor/android @capacitor/app onesignal-cordova-plugin --legacy-peer-deps
+            npm install @capacitor/core @capacitor/cli @capacitor/android @capacitor/app --legacy-peer-deps
             if [ ! -d "android" ]; then
               npx cap add android
             fi
             npx cap sync android
+
+            echo 'dependencies { implementation "com.onesignal:OneSignal:" }' >> android/app/build.gradle
 
             MAIN_ACT=$(find android/app/src/main/java -name "MainActivity.java" | head -n 1)
             if [ -n "$MAIN_ACT" ]; then
@@ -82,6 +84,7 @@ jobs:
           package $PKG;
 
           import android.os.Bundle;
+          import android.webkit.JavascriptInterface;
           import com.getcapacitor.BridgeActivity;
           import com.onesignal.OneSignal;
 
@@ -91,6 +94,17 @@ jobs:
                   super.onCreate(savedInstanceState);
                   OneSignal.initWithContext(this, "a36c1330-c30c-4a0b-b178-9d2a294d3b0b");
                   OneSignal.getNotifications().requestPermission(true);
+                  this.bridge.getWebView().addJavascriptInterface(new Object() {
+                      @JavascriptInterface
+                      public String getSubId() {
+                          try {
+                              String id = OneSignal.getUser().getPushSubscription().getId();
+                              return id != null ? id : "";
+                          } catch (Exception e) {
+                              return "";
+                          }
+                      }
+                  }, "WaselNativeOS");
               }
           }
           EOF
