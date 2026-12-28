@@ -16,19 +16,33 @@ jobs:
         with: { distribution: temurin, java-version: 21 }
       - run: npm ci
       - run: npm ci --prefix apps/customer && npm ci --prefix apps/admin
-      - run: npm --prefix apps/customer install @capacitor/android && npm --prefix apps/admin install @capacitor/android && (cd apps/customer && npx cap init "متجر واصل" "com.wasel.store" --web-dir www && printf '{"appId":"com.wasel.store","appName":"متجر واصل","webDir":"www","server":{"url":"https://wasel-store.pages.dev","cleartext":true}}' > capacitor.config.json && npx cap add android) && (cd apps/admin && npx cap init "إدارة واصل" "com.wasel.admin" --web-dir www && printf '{"appId":"com.wasel.admin","appName":"إدارة واصل","webDir":"www","server":{"url":"https://wasel-store.pages.dev/#admin","cleartext":true}}' > capacitor.config.json && npx cap add android)
-      - run: npm run sync
-      - run: printf '{"appId":"com.wasel.store","appName":"متجر واصل","webDir":"www","server":{"url":"https://wasel-store.pages.dev","cleartext":true}}' > apps/customer/android/app/src/main/assets/capacitor.config.json && printf '{"appId":"com.wasel.admin","appName":"إدارة واصل","webDir":"www","server":{"url":"https://wasel-store.pages.dev/#admin","cleartext":true}}' > apps/admin/android/app/src/main/assets/capacitor.config.json  
-      - uses: actions/upload-artifact@v4
-        with: { name: website-worker, path: dist/_worker.js }
-      - name: Deploy website
+      - name: Setup Capacitor, OneSignal & New Domain
         env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-        if: env.CLOUDFLARE_API_TOKEN != '' && env.CLOUDFLARE_ACCOUNT_ID != ''
+          SITE_URL: "https://app.waselstore.cloud-ip.cc"
         run: |
-          PROJECT=$(node -p "new URL(require('./app-config.json').siteUrl).hostname.split('.')[0]")
-          npx --yes wrangler@4.40.0 pages deploy dist --project-name="$PROJECT" --branch=main
+          npm --prefix apps/customer install @capacitor/android onesignal-cordova-plugin
+          npm --prefix apps/admin install @capacitor/android onesignal-cordova-plugin
+          (cd apps/customer && npx cap init "متجر واصل" "com.wasel.store" --web-dir www && printf '{"appId":"com.wasel.store","appName":"متجر واصل","webDir":"www","server":{"url":"%s","cleartext":true}}' "$SITE_URL" > capacitor.config.json && npx cap add android)
+          (cd apps/admin && npx cap init "إدارة واصل" "com.wasel.admin" --web-dir www && printf '{"appId":"com.wasel.admin","appName":"إدارة واصل","webDir":"www","server":{"url":"%s/#admin","cleartext":true}}' "$SITE_URL" > capacitor.config.json && npx cap add android)
+      - run: npm run sync
+      - name: Apply Config, Logo Icon & Notification Permissions
+        env:
+          SITE_URL: "https://app.waselstore.cloud-ip.cc"
+        run: |
+          printf '{"appId":"com.wasel.store","appName":"متجر واصل","webDir":"www","server":{"url":"%s","cleartext":true}}' "$SITE_URL" > apps/customer/android/app/src/main/assets/capacitor.config.json
+          printf '{"appId":"com.wasel.admin","appName":"إدارة واصل","webDir":"www","server":{"url":"%s/#admin","cleartext":true}}' "$SITE_URL" > apps/admin/android/app/src/main/assets/capacitor.config.json
+          for app in customer admin; do
+            RES="apps/$app/android/app/src/main/res"
+            rm -rf "$RES/mipmap-anydpi-v26"
+            for d in mipmap-mdpi mipmap-hdpi mipmap-xhdpi mipmap-xxhdpi mipmap-xxxhdpi; do
+              mkdir -p "$RES/$d"
+              cp assets/logo.png "$RES/$d/ic_launcher.png"
+              cp assets/logo.png "$RES/$d/ic_launcher_round.png"
+              cp assets/logo.png "$RES/$d/ic_launcher_foreground.png"
+            done
+            MANIFEST="apps/$app/android/app/src/main/AndroidManifest.xml"
+            sed -i 's/<uses-permission android:name="android.permission.INTERNET" \/>/<uses-permission android:name="android.permission.INTERNET" \/>\n    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" \/>/' "$MANIFEST"
+          done
       - name: Signing key
         env:
           KEYSTORE: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
