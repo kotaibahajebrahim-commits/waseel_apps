@@ -26,15 +26,14 @@ jobs:
           distribution: 'temurin'
           java-version: '17'
 
-      - name: Fetch live web assets & configure apps
+      - name: Configure Client & Admin Apps
         run: |
           PROTO="https"
           HOST="app.waselstore.cloud-ip.cc"
           BASE_URL="$PROTO://$HOST"
           mkdir -p client/www admin/www
-          curl -sL "$BASE_URL" -o client/www/index.html
+          echo "<!DOCTYPE html><html><body>Loading...</body></html>" > client/www/index.html
           cp client/www/index.html admin/www/index.html
-          sed -i "s|<head>|<head><script>if(location.hash!=='#admin')location.hash='#admin';</script>|" admin/www/index.html
 
           cat << EOF > client/capacitor.config.json
           {
@@ -66,50 +65,11 @@ jobs:
         run: |
           for APP in client admin; do
             cd "$GITHUB_WORKSPACE/$APP"
-            if [ ! -f "package.json" ]; then
-              npm init -y
-            fi
-            npm install @capacitor/core @capacitor/cli @capacitor/android @capacitor/app --legacy-peer-deps
-            if [ ! -d "android" ]; then
-              npx cap add android
-            fi
+            rm -rf android node_modules package.json package-lock.json
+            npm init -y
+            npm install @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6 @capacitor/app@6 onesignal-cordova-plugin@3.3.2 --legacy-peer-deps
+            npx cap add android
             npx cap sync android
-
-            echo 'dependencies { implementation "com.onesignal:OneSignal:" }' >> android/app/build.gradle
-
-            MAIN_ACT=$(find android/app/src/main/java -name "MainActivity.java" | head -n 1)
-            if [ -n "$MAIN_ACT" ]; then
-              PKG=$(grep "^package " "$MAIN_ACT" | sed 's/package //;s/;//')
-              cat << EOF > "$MAIN_ACT"
-          package $PKG;
-
-          import android.os.Bundle;
-          import android.webkit.JavascriptInterface;
-          import com.getcapacitor.BridgeActivity;
-          import com.onesignal.OneSignal;
-
-          public class MainActivity extends BridgeActivity {
-              @Override
-              public void onCreate(Bundle savedInstanceState) {
-                  super.onCreate(savedInstanceState);
-                  OneSignal.initWithContext(this, "a36c1330-c30c-4a0b-b178-9d2a294d3b0b");
-                  OneSignal.getNotifications().requestPermission(true);
-                  this.bridge.getWebView().addJavascriptInterface(new Object() {
-                      @JavascriptInterface
-                      public String getSubId() {
-                          try {
-                              String id = OneSignal.getUser().getPushSubscription().getId();
-                              return id != null ? id : "";
-                          } catch (Exception e) {
-                              return "";
-                          }
-                      }
-                  }, "WaselNativeOS");
-              }
-          }
-          EOF
-            fi
-
             cd android
             chmod +x gradlew
             ./gradlew assembleDebug
