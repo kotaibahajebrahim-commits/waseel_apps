@@ -84,13 +84,11 @@ jobs:
           import android.os.Bundle;
           import com.getcapacitor.BridgeActivity;
           import com.onesignal.OneSignal;
-          import com.onesignal.debug.LogLevel;
 
           public class MainActivity extends BridgeActivity {
               @Override
               public void onCreate(Bundle savedInstanceState) {
                   super.onCreate(savedInstanceState);
-                  OneSignal.getDebug().setLogLevel(LogLevel.VERBOSE);
                   OneSignal.initWithContext(this, "a36c1330-c30c-4a0b-b178-9d2a294d3b0b");
                   OneSignal.getNotifications().requestPermission(true);
               }
