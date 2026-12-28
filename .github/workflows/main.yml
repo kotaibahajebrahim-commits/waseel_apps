@@ -40,6 +40,7 @@ jobs:
             "appId": "com.waselstore.app",
             "appName": "متجر واصل",
             "webDir": "www",
+            "appendUserAgent": "WaselCustomerApp",
             "server": {
               "url": "$BASE_URL",
               "cleartext": true,
@@ -53,6 +54,7 @@ jobs:
             "appId": "com.waselstore.admin",
             "appName": "إدارة واصل",
             "webDir": "www",
+            "appendUserAgent": "WaselAdminApp",
             "server": {
               "url": "$BASE_URL/#admin",
               "cleartext": true,
