@@ -8,12 +8,18 @@ on:
 permissions:
   contents: write
 
+concurrency:
+  group: apk-build
+  cancel-in-progress: false
+
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref }}
 
       - name: Setup Node.js
         uses: actions/setup-node@v4
@@ -25,6 +31,34 @@ jobs:
         with:
           distribution: 'temurin'
           java-version: '17'
+
+      - name: Prepare signing key
+        env:
+          KS_PASS: ${{ secrets.KEYSTORE_PASSWORD }}
+        run: |
+          if [ ${#KS_PASS} -lt 12 ]; then
+            echo "ERROR: add a secret named KEYSTORE_PASSWORD (at least 12 characters)"; exit 1
+          fi
+          if [ ! -f signing/wasel.keystore ]; then
+            mkdir -p signing
+            keytool -genkeypair -keystore signing/wasel.keystore -storetype PKCS12 -alias wasel -keyalg RSA -keysize 2048 -validity 10000 -storepass:env KS_PASS -keypass:env KS_PASS -dname "CN=Wasel Store"
+            git config user.name "github-actions"
+            git config user.email "github-actions@users.noreply.github.com"
+            git add -f signing/wasel.keystore
+            git commit -m "Add permanent signing key"
+            git pull --rebase
+            git push
+          fi
+          keytool -list -keystore signing/wasel.keystore -storepass:env KS_PASS -alias wasel > /dev/null || { echo "ERROR: KEYSTORE_PASSWORD does not match the saved key"; exit 1; }
+
+      - name: Prepare app icons
+        run: |
+          if [ ! -d app-res ] && [ -f wasel-icons.zip ]; then
+            unzip -q wasel-icons.zip -d icons-tmp
+            mv icons-tmp/android/app/src/main/res app-res
+          fi
+          test -f app-res/drawable-xxxhdpi/ic_stat_onesignal_default.png || { echo "ERROR: app-res folder is missing or has a wrong layout"; exit 1; }
+          test -f app-res/mipmap-xxxhdpi/ic_launcher.png || { echo "ERROR: launcher icons are missing in app-res"; exit 1; }
 
       - name: Configure Client & Admin Apps
         run: |
@@ -45,6 +79,9 @@ jobs:
               "url": "$BASE_URL",
               "cleartext": true,
               "allowNavigation": ["$HOST", "*.onesignal.com"]
+            },
+            "plugins": {
+              "StatusBar": { "overlaysWebView": false, "style": "DARK", "backgroundColor": "#047857" }
             }
           }
           EOF
@@ -59,23 +96,45 @@ jobs:
               "url": "$BASE_URL/#admin",
               "cleartext": true,
               "allowNavigation": ["$HOST", "*.onesignal.com"]
+            },
+            "plugins": {
+              "StatusBar": { "overlaysWebView": false, "style": "DARK", "backgroundColor": "#047857" }
             }
           }
           EOF
 
       - name: Build Client & Admin APKs
+        env:
+          KS_PASS: ${{ secrets.KEYSTORE_PASSWORD }}
         run: |
           for APP in client admin; do
             cd "$GITHUB_WORKSPACE/$APP"
             rm -rf android node_modules package.json package-lock.json
             npm init -y
-            npm install @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6 @capacitor/app@6 onesignal-cordova-plugin@3.3.2 --legacy-peer-deps
+            npm install @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6 @capacitor/app@6 @capacitor/status-bar@6 onesignal-cordova-plugin@3.3.2 --legacy-peer-deps
             npx cap add android
             npx cap sync android
+
+            # App icon and notification icon
+            cp -R "$GITHUB_WORKSPACE/app-res/." android/app/src/main/res/
+
+            # Notification accent color
+            MANIFEST=android/app/src/main/AndroidManifest.xml
+            sed -i 's|</application>|    <meta-data android:name="com.onesignal.NotificationAccentColor.DEFAULT" android:value="FF047857" />\n    </application>|' "$MANIFEST"
+            grep -q "NotificationAccentColor" "$MANIFEST"
+
+            # Higher version number on every build
+            sed -i "s/versionCode 1$/versionCode $GITHUB_RUN_NUMBER/" android/app/build.gradle
+            grep -q "versionCode $GITHUB_RUN_NUMBER" android/app/build.gradle
+
             cd android
             chmod +x gradlew
-            ./gradlew assembleDebug
-            cp app/build/outputs/apk/debug/app-debug.apk "$GITHUB_WORKSPACE/wasel-$APP.apk"
+            ./gradlew assembleRelease \
+              -Pandroid.injected.signing.store.file="$GITHUB_WORKSPACE/signing/wasel.keystore" \
+              -Pandroid.injected.signing.store.password="$KS_PASS" \
+              -Pandroid.injected.signing.key.alias=wasel \
+              -Pandroid.injected.signing.key.password="$KS_PASS"
+            cp app/build/outputs/apk/release/app-release.apk "$GITHUB_WORKSPACE/wasel-$APP.apk"
           done
 
       - name: Upload APKs to Release
